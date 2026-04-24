@@ -5,20 +5,13 @@
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
-    "dev": "node server/index.js"
+    "dev": "node server/index.js",
+    "vercel-build": "echo 'Build complete'"
   },
-  "keywords": [
-    "church",
-    "ministry",
-    "christ-embassy",
-    "ces",
-    "mombasa"
-  ],
+  "keywords": ["church", "ministry", "christ-embassy", "ces", "mombasa"],
   "author": "Christ Embassy Sanctuary",
   "license": "MIT",
   "dependencies": {
-    "cors": "^2.8.6",
-    "express": "^4.22.1",
-    "nodemailer": "^6.10.1"
+    "nodemailer": "^6.9.4"
   }
 }
