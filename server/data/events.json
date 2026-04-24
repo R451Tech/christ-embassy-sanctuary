@@ -1,0 +1,32 @@
+[
+  {
+    "id": 2,
+    "title": "Tuesday Bible Study",
+    "date": "2026-04-29",
+    "description": "Digging deeper into God's Word"
+  },
+  {
+    "id": 3,
+    "title": "MAY DAY",
+    "date": "2026-05-01",
+    "description": "Public Holiday - No Service"
+  },
+  {
+    "id": 4,
+    "title": "Prayer Summit",
+    "date": "2026-05-03",
+    "description": "A night of prayer and intercession"
+  },
+  {
+    "id": 5,
+    "title": "Youth Conference",
+    "date": "2026-05-10",
+    "description": "Annual youth gathering - Theme: Rise Up"
+  },
+  {
+    "id": 6,
+    "title": "Men's Fellowship",
+    "date": "2026-05-17",
+    "description": "Men's breakfast and fellowship"
+  }
+]

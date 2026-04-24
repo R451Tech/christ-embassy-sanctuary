@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Christ Embassy Sanctuary</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background: var(--bg-light); }
+        .admin-container { max-width: 1200px; margin: 100px auto 2rem; padding: 0 1rem; }
+        .login-form { max-width: 400px; margin: 150px auto; background: white; padding: 2rem; border-radius: 8px; box-shadow: var(--shadow); }
+        .login-form input { width: 100%; padding: 0.75rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; border-radius: 4px; }
+        .admin-panel { display: none; }
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; background: white; padding: 1rem 2rem; border-radius: 8px; box-shadow: var(--shadow); }
+        .admin-tabs { display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; }
+        .admin-tab { padding: 0.75rem 1.5rem; background: white; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; transition: 0.3s; }
+        .admin-tab.active { background: var(--primary); color: white; }
+        .admin-tab:hover:not(.active) { background: var(--bg-light); }
+        .tab-content { display: none; background: white; padding: 2rem; border-radius: 8px; box-shadow: var(--shadow); }
+        .tab-content.active { display: block; }
+        .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.5rem; margin-bottom: 1rem; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        .card-title { font-size: 1.25rem; font-weight: 700; color: var(--primary); }
+        .card-meta { color: var(--text-secondary); font-size: 0.875rem; }
+        .badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+        .badge-new { background: #fed7d7; color: #c53030; }
+        .badge-read { background: #c6f6d5; color: #276749; }
+        .btn-sm { padding: 0.5rem 1rem; font-size: 0.875rem; }
+        .btn-danger { background: #e53e3e; }
+        .btn-danger:hover { background: #c53030; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+        .form-grid input, .form-grid select, .form-grid textarea { width: 100%; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 4px; }
+        .form-grid textarea { min-height: 100px; }
+        .service-item { display: flex; gap: 1rem; align-items: center; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 0.5rem; }
+        .service-item input { flex: 1; padding: 0.5rem; border: 1px solid #e2e8f0; border-radius: 4px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .stat-card { background: white; padding: 1.5rem; border-radius: 8px; box-shadow: var(--shadow); text-align: center; }
+        .stat-number { font-size: 2.5rem; font-weight: 700; color: var(--primary); }
+        .stat-label { color: var(--text-secondary); }
+        .empty-state { text-align: center; padding: 3rem; color: var(--text-secondary); }
+        .toast { position: fixed; bottom: 2rem; right: 2rem; padding: 1rem 2rem; border-radius: 8px; color: white; font-weight: 600; transform: translateY(100px); opacity: 0; transition: 0.3s; z-index: 1000; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: #e53e3e; }
+        .toast.show { transform: translateY(0); opacity: 1; }
+    </style>
+</head>
+<body>
+    <!-- Login Form -->
+    <div class="login-form" id="loginForm">
+        <h2 style="text-align: center; margin-bottom: 1.5rem; color: var(--primary);">
+            <i class="fas fa-lock"></i> Admin Login
+        </h2>
+        <input type="password" id="adminPassword" placeholder="Enter Admin Password">
+        <button class="btn btn-primary" style="width: 100%;" onclick="attemptLogin()">
+            <i class="fas fa-sign-in-alt"></i> Login
+        </button>
+    </div>
+
+    <!-- Admin Panel -->
+    <div class="admin-panel" id="adminPanel">
+        <div class="admin-container">
+            <div class="admin-header">
+                <h2><i class="fas fa-cog"></i> CES Admin Dashboard</h2>
+                <div>
+                    <span id="currentDate" style="margin-right: 1rem; color: var(--text-secondary);"></span>
+                    <button class="btn btn-secondary btn-sm" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalEvents">0</div>
+                    <div class="stat-label">Upcoming Events</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="newContacts">0</div>
+                    <div class="stat-label">New Messages</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalContacts">0</div>
+                    <div class="stat-label">Total Messages</div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="admin-tabs">
+                <button class="admin-tab active" onclick="switchTab('events')">
+                    <i class="fas fa-calendar-alt"></i> Events
+                </button>
+                <button class="admin-tab" onclick="switchTab('contacts')">
+                    <i class="fas fa-envelope"></i> Contact Messages
+                </button>
+                <button class="admin-tab" onclick="switchTab('service-times')">
+                    <i class="fas fa-clock"></i> Service Times
+                </button>
+                <button class="admin-tab" onclick="switchTab('settings')">
+                    <i class="fas fa-cog"></i> Settings
+                </button>
+            </div>
+
+            <!-- Events Tab -->
+            <div class="tab-content active" id="events-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-plus-circle"></i> Add New Event</h3>
+                    </div>
+                    <form id="addEventForm" onsubmit="addEvent(event)">
+                        <div class="form-grid">
+                            <div>
+                                <label>Event Title</label>
+                                <input type="text" id="eventTitle" placeholder="e.g., Sunday Service" required>
+                            </div>
+                            <div>
+                                <label>Date</label>
+                                <input type="date" id="eventDate" required>
+                            </div>
+                            <div>
+                                <label>Description</label>
+                                <input type="text" id="eventDescription" placeholder="Brief description">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="fas fa-plus"></i> Add Event
+                        </button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-list"></i> Upcoming Events</h3>
+                    </div>
+                    <div id="eventsList"></div>
+                </div>
+            </div>
+
+            <!-- Contacts Tab -->
+            <div class="tab-content" id="contacts-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-inbox"></i> Contact Form Submissions</h3>
+                        <button class="btn btn-secondary btn-sm" onclick="loadContacts()">
+                            <i class="fas fa-sync"></i> Refresh
+                        </button>
+                    </div>
+                    <div id="contactsList"></div>
+                </div>
+            </div>
+
+            <!-- Service Times Tab -->
+            <div class="tab-content" id="service-times-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-clock"></i> Manage Service Times</h3>
+                    </div>
+                    <p style="margin-bottom: 1rem; color: var(--text-secondary);">Click on any field to edit. Changes are saved automatically.</p>
+                    <div id="serviceTimesList"></div>
+                    <button class="btn btn-primary btn-sm" onclick="addServiceTime()" style="margin-top: 1rem;">
+                        <i class="fas fa-plus"></i> Add Service Time
+                    </button>
+                    <button class="btn btn-primary btn-sm" onclick="saveServiceTimes()" style="margin-top: 1rem;">
+                        <i class="fas fa-save"></i> Save All Changes
+                    </button>
+                </div>
+            </div>
+
+            <!-- Settings Tab -->
+            <div class="tab-content" id="settings-tab">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-key"></i> Change Password</h3>
+                    </div>
+                    <form id="changePasswordForm" onsubmit="changePassword(event)">
+                        <div class="form-grid" style="max-width: 500px;">
+                            <div>
+                                <label>Current Password</label>
+                                <input type="password" id="currentPassword" required>
+                            </div>
+                            <div>
+                                <label>New Password</label>
+                                <input type="password" id="newPassword" required minlength="6">
+                            </div>
+                            <div>
+                                <label>Confirm New Password</label>
+                                <input type="password" id="confirmPassword" required minlength="6">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="fas fa-save"></i> Update Password
+                        </button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-sign-out-alt"></i> Session</h3>
+                    </div>
+                    <p style="margin-bottom: 1rem; color: var(--text-secondary);">Click logout to securely end your admin session.</p>
+                    <button class="btn btn-danger btn-sm" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title"><i class="fas fa-database"></i> Data Management</h3>
+                    </div>
+                    <p style="margin-bottom: 1rem; color: var(--text-secondary);">Export or clear data.</p>
+                    <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                        <button class="btn btn-secondary btn-sm" onclick="exportData()">
+                            <i class="fas fa-download"></i> Export All Data
+                        </button>
+                        <button class="btn btn-danger btn-sm" onclick="clearEvents()">
+                            <i class="fas fa-trash"></i> Clear All Events
+                        </button>
+                        <button class="btn btn-danger btn-sm" onclick="clearMessages()">
+                            <i class="fas fa-trash"></i> Clear All Messages
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let currentEvents = [];
+        let currentContacts = [];
+        let currentServiceTimes = [];
+        let storedPassword = 'CESadmin2026';
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        async function loadSettings() {
+            try {
+                const response = await fetch('/api/settings');
+                const data = await response.json();
+                storedPassword = 'CESadmin2026';
+            } catch (error) {
+                console.error('Failed to load settings');
+            }
+        }
+
+        loadSettings();
+
+        function attemptLogin() {
+            const password = document.getElementById('adminPassword').value;
+            if (password === storedPassword) {
+                sessionStorage.setItem('ces_admin_logged_in', 'true');
+                document.getElementById('loginForm').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                initDashboard();
+            } else {
+                showToast('Incorrect password!', 'error');
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem('ces_admin_logged_in');
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('adminPanel').style.display = 'none';
+            document.getElementById('adminPassword').value = '';
+        }
+
+        async function changePassword(e) {
+            e.preventDefault();
+            const currentPass = document.getElementById('currentPassword').value;
+            const newPass = document.getElementById('newPassword').value;
+            const confirmPass = document.getElementById('confirmPassword').value;
+
+            if (currentPass !== storedPassword) {
+                showToast('Current password is incorrect!', 'error');
+                return;
+            }
+
+            if (newPass.length < 6) {
+                showToast('New password must be at least 6 characters!', 'error');
+                return;
+            }
+
+            if (newPass !== confirmPass) {
+                showToast('New passwords do not match!', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/settings/password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ currentPassword: currentPass, newPassword: newPass })
+                });
+
+                if (response.ok) {
+                    storedPassword = newPass;
+                    showToast('Password changed successfully!');
+                    document.getElementById('changePasswordForm').reset();
+                } else {
+                    showToast('Failed to change password', 'error');
+                }
+            } catch (error) {
+                showToast('Failed to change password', 'error');
+            }
+        }
+
+        async function exportData() {
+            try {
+                const response = await fetch('/api/export');
+                const data = await response.json();
+                
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `ces-backup-${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                showToast('Data exported successfully!');
+            } catch (error) {
+                showToast('Failed to export data', 'error');
+            }
+        }
+
+        async function clearEvents() {
+            if (!confirm('Are you sure you want to delete ALL events? This cannot be undone.')) return;
+
+            try {
+                const response = await fetch('/api/events', { method: 'DELETE' });
+                if (response.ok) {
+                    showToast('All events cleared!');
+                    loadEvents();
+                } else {
+                    showToast('Failed to clear events', 'error');
+                }
+            } catch (error) {
+                showToast('Failed to clear events', 'error');
+            }
+        }
+
+        async function clearMessages() {
+            if (!confirm('Are you sure you want to delete ALL messages? This cannot be undone.')) return;
+
+            try {
+                const response = await fetch('/api/contact-submissions', { method: 'DELETE' });
+                if (response.ok) {
+                    showToast('All messages cleared!');
+                    loadContacts();
+                } else {
+                    showToast('Failed to clear messages', 'error');
+                }
+            } catch (error) {
+                showToast('Failed to clear messages', 'error');
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.admin-tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            document.querySelector(`.admin-tab[onclick="switchTab('${tabName}')"]`).classList.add('active');
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+        }
+
+        function initDashboard() {
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+            });
+            loadEvents();
+            loadContacts();
+            loadServiceTimes();
+        }
+
+        async function loadEvents() {
+            try {
+                const response = await fetch('/api/events');
+                currentEvents = await response.json();
+                renderEvents();
+                document.getElementById('totalEvents').textContent = currentEvents.length;
+            } catch (error) {
+                showToast('Failed to load events', 'error');
+            }
+        }
+
+        function renderEvents() {
+            const container = document.getElementById('eventsList');
+            if (currentEvents.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-calendar-times" style="font-size: 3rem;"></i><p>No upcoming events</p></div>';
+                return;
+            }
+            
+            container.innerHTML = currentEvents.map(event => `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 0.5rem;">
+                    <div>
+                        <strong>${event.title}</strong>
+                        <div style="color: var(--text-secondary); font-size: 0.875rem;">
+                            ${new Date(event.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+                            ${event.description ? `- ${event.description}` : ''}
+                        </div>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="deleteEvent(${event.id})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        async function addEvent(e) {
+            e.preventDefault();
+            const title = document.getElementById('eventTitle').value;
+            const date = document.getElementById('eventDate').value;
+            const description = document.getElementById('eventDescription').value;
+
+            try {
+                const response = await fetch('/api/events', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, date, description })
+                });
+                
+                if (response.ok) {
+                    showToast('Event added successfully!');
+                    document.getElementById('addEventForm').reset();
+                    loadEvents();
+                } else {
+                    showToast('Failed to add event', 'error');
+                }
+            } catch (error) {
+                showToast('Failed to add event', 'error');
+            }
+        }
+
+        async function deleteEvent(id) {
+            if (!confirm('Are you sure you want to delete this event?')) return;
+
+            try {
+                const response = await fetch(`/api/events/${id}`, { method: 'DELETE' });
+                if (response.ok) {
+                    showToast('Event deleted successfully!');
+                    loadEvents();
+                } else {
+                    showToast('Failed to delete event', 'error');
+                }
+            } catch (error) {
+                showToast('Failed to delete event', 'error');
+            }
+        }
+
+        async function loadContacts() {
+            try {
+                const response = await fetch('/api/contact-submissions');
+                currentContacts = await response.json();
+                renderContacts();
+                
+                const newCount = currentContacts.filter(c => c.status === 'new').length;
+                document.getElementById('newContacts').textContent = newCount;
+                document.getElementById('totalContacts').textContent = currentContacts.length;
+            } catch (error) {
+                showToast('Failed to load contacts', 'error');
+            }
+        }
+
+        function renderContacts() {
+            const container = document.getElementById('contactsList');
+            if (currentContacts.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox-open" style="font-size: 3rem;"></i><p>No messages yet</p></div>';
+                return;
+            }
+            
+            container.innerHTML = currentContacts.map(contact => `
+                <div style="padding: 1rem; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 1rem; ${contact.status === 'new' ? 'border-left: 4px solid var(--secondary);' : ''}">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <strong>${contact.name}</strong>
+                        <span class="badge ${contact.status === 'new' ? 'badge-new' : 'badge-read'}">
+                            ${contact.status === 'new' ? 'NEW' : 'READ'}
+                        </span>
+                    </div>
+                    <div style="color: var(--text-secondary); font-size: 0.875rem;">
+                        <i class="fas fa-envelope"></i> ${contact.email}
+                        ${contact.phone !== 'N/A' ? ` | <i class="fas fa-phone"></i> ${contact.phone}` : ''}
+                        | <i class="fas fa-tag"></i> ${contact.subject}
+                    </div>
+                    <p style="margin-top: 0.5rem;">${contact.message}</p>
+                    <div style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-secondary);">
+                        <i class="fas fa-clock"></i> ${new Date(contact.timestamp).toLocaleString()}
+                    </div>
+                    ${contact.status === 'new' ? `
+                        <button class="btn btn-secondary btn-sm" style="margin-top: 0.5rem;" onclick="markAsRead(${contact.id})">
+                            <i class="fas fa-check"></i> Mark as Read
+                        </button>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        async function markAsRead(id) {
+            try {
+                await fetch(`/api/contact-submissions/${id}`, { method: 'PUT' });
+                loadContacts();
+            } catch (error) {
+                showToast('Failed to update', 'error');
+            }
+        }
+
+        async function loadServiceTimes() {
+            try {
+                const response = await fetch('/api/service-times');
+                currentServiceTimes = await response.json();
+                renderServiceTimes();
+            } catch (error) {
+                showToast('Failed to load service times', 'error');
+            }
+        }
+
+        function renderServiceTimes() {
+            const container = document.getElementById('serviceTimesList');
+            container.innerHTML = currentServiceTimes.map((time, index) => `
+                <div class="service-item">
+                    <input type="text" value="${time.day}" onchange="updateServiceTime(${index}, 'day', this.value)" placeholder="Day">
+                    <input type="text" value="${time.service}" onchange="updateServiceTime(${index}, 'service', this.value)" placeholder="Service Name">
+                    <input type="text" value="${time.time}" onchange="updateServiceTime(${index}, 'time', this.value)" placeholder="Time">
+                    <button class="btn btn-danger btn-sm" onclick="removeServiceTime(${index})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function updateServiceTime(index, field, value) {
+            currentServiceTimes[index][field] = value;
+        }
+
+        function addServiceTime() {
+            currentServiceTimes.push({ id: Date.now(), day: '', service: '', time: '' });
+            renderServiceTimes();
+        }
+
+        function removeServiceTime(index) {
+            currentServiceTimes.splice(index, 1);
+            renderServiceTimes();
+        }
+
+        async function saveServiceTimes() {
+            try {
+                const response = await fetch('/api/service-times', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(currentServiceTimes)
+                });
+                
+                if (response.ok) {
+                    showToast('Service times saved successfully!');
+                } else {
+                    showToast('Failed to save service times', 'error');
+                }
+            } catch (error) {
+                showToast('Failed to save service times', 'error');
+            }
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && document.getElementById('loginForm').style.display !== 'none') {
+                attemptLogin();
+            }
+        });
+    </script>
+</body>
+</html>
